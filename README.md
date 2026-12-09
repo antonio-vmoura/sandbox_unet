@@ -7,9 +7,84 @@ directly and analysed with the same notebooks.
 
 ---
 
-## Reproducibility package (pipeline_final_v1)
+## Paper (VISAPP 2027)
 
-The fold manifests, dataset split manifests and result files of the pipeline_final_v1 experiments of this arm are in [`reproducibility/pipeline_final_v1/`](reproducibility/pipeline_final_v1/). They cover all five phases, the per-image test scores, the efficiency benchmark and the summary tables. Its README describes how each file was produced, the columns of every CSV, what is not included, and how to regenerate the folds and re-run the evaluation. The cross-validation folds (`folds/folds.csv`) are identical in this repository, `sandbox_yolo26` and `sandbox_sam3`.
+This repository holds the U-Net arm of:
+
+> A. V. de M. Rodrigues, R. B. Oliveira, F. de B. Vidal.
+> **SAM 3 vs. Lightweight Architectures in Dermoscopic Image Segmentation: A Controlled Evaluation of Segmentation
+> Quality, Deployment Efficiency, and Cross-Validation Bias.**
+> VISAPP 2027, 22nd International Conference on Computer Vision Theory and Applications, SCITEPRESS.
+
+The three arms of the paper are [`sandbox_unet`](https://github.com/antonio-vmoura/sandbox_unet) (U-Net),
+[`sandbox_yolo26`](https://github.com/antonio-vmoura/sandbox_yolo26) (YOLO26-seg n, s, m, l, x) and
+[`sandbox_sam3`](https://github.com/antonio-vmoura/sandbox_sam3) (SAM 3). In each of them, the code and the files of
+the paper are frozen as the git tag `visapp2027` (`git checkout visapp2027`):
+[U-Net](https://github.com/antonio-vmoura/sandbox_unet/tree/visapp2027),
+[YOLO26-seg](https://github.com/antonio-vmoura/sandbox_yolo26/tree/visapp2027),
+[SAM 3](https://github.com/antonio-vmoura/sandbox_sam3/tree/visapp2027).
+
+```bibtex
+@inproceedings{rodrigues2027sam3,
+  author    = {Rodrigues, Ant{\^o}nio Vinicius de M. and Oliveira, Roberta B. and Vidal, Flavio de Barros},
+  title     = {{SAM 3} vs. Lightweight Architectures in Dermoscopic Image Segmentation: A Controlled Evaluation
+               of Segmentation Quality, Deployment Efficiency, and Cross-Validation Bias},
+  booktitle = {Proceedings of the 22nd International Conference on Computer Vision Theory and Applications
+               (VISAPP 2027)},
+  publisher = {SCITEPRESS},
+  year      = {2027}
+}
+```
+
+> **TODO (authors):** pages, volume and DOI will be added here when SCITEPRESS publishes the proceedings.
+
+### Where each table and figure comes from
+
+The paper's numbers are in the files below; no file of these repositories copies a table or figure of the paper. In
+the table, **U**, **Y** and **S** are the `reproducibility/pipeline_final_v1/` packages of
+[`sandbox_unet`](https://github.com/antonio-vmoura/sandbox_unet/tree/visapp2027/reproducibility/pipeline_final_v1),
+[`sandbox_yolo26`](https://github.com/antonio-vmoura/sandbox_yolo26/tree/visapp2027/reproducibility/pipeline_final_v1)
+and [`sandbox_sam3`](https://github.com/antonio-vmoura/sandbox_sam3/tree/visapp2027/reproducibility/pipeline_final_v1)
+(pipeline outputs of the five phases), and **V** is
+[`sandbox_yolo26/reproducibility/visapp2027/`](https://github.com/antonio-vmoura/sandbox_yolo26/tree/visapp2027/reproducibility/visapp2027)
+(per-image cross-validation scores and post-hoc analyses of the three arms). Each folder's README gives the columns
+of its files.
+
+| Paper | Files | Produced by |
+|---|---|---|
+| Table 1, test quality (FP32) | U, Y, S: `results/summary/test_accuracy.csv` (rows `precision` = `fp32`; columns `jsi_mean`, `jsi_ci95_low`, `jsi_ci95_high`, `dsc_mean`, `jsi_thr_mean`, `biou_mean`, `nsd_mean`, `hd95_mean`, `hd95_median`, `n_empty_pred`); per-image scores in `results/phase5_test/per_image/` | `evaluate_test_set.py` and `build_final_report.py` of each arm |
+| Table 2, CV and test JSI, overall and per acquisition format | V: `report_data/r12_posthoc/cv_vs_test_gap.csv` (all images) and `report_data/r12_posthoc/format_cv_test_gap.csv` (per format, with the image counts) | V: `report_scripts/r12_posthoc_analyses.py`, from the per-image CV scores (V: `report_data/r12_cv_per_image/`) and the per-image test scores (U, Y, S) |
+| Table 3, HPO on validation and test | validation fitness gain: U, Y, S: `results/phase3_hpo/<model>/tune_results.csv` (column `fitness`, best trial minus the first, default trial); ΔJSI and CI: U, Y, S: `results/summary/hpo_gain.csv`; Baseline and Optimized JSI and "Optimized better on": V: `report_data/r14_revision/hpo_per_image_wins.csv` | Phase 3 search of each arm; `build_final_report.py`; V: `report_scripts/r14_test_qualitative_figure.py` (its first step) |
+| Table 4, paired comparisons of the Optimized variants | V: `report_data/r18_camera_ready/pairwise_optimized_full_precision.csv` | V: `report_scripts/r18_pairwise_full_precision.py`, from the per-image test scores; the same comparisons are computed by `analysis/04_cross_architecture_results.ipynb` |
+| Table 5, inference efficiency (Optimized) | U, Y, S: `results/summary/efficiency.csv` (columns `params_fused` for the U-Net and YOLO26-seg and `params` for SAM 3, `gflops`, `fwd_median_ms`, `e2e_dataset_median_ms`, `e2e_dataset_p95_ms`, `e2e_fps`, `vram_process_peak_mb`); raw timings in `results/efficiency/` | `benchmark_efficiency.py` and `build_final_report.py` of each arm |
+| Table 6, test JSI by lesion-area quintile | V: `report_data/r12_posthoc/quintile_jsi_biou.csv` (set `test_baseline`) and `report_data/r12_posthoc/quintile_bounds.csv` | V: `report_scripts/r12_posthoc_analyses.py` |
+| Table 7, published results and this study | rows of this study: U, Y, S: `results/summary/phase2_cv_pixel.csv` (CV, Baseline) and `results/summary/test_accuracy.csv` (test, Optimized, FP32) | the published rows come from the cited papers and cannot be rebuilt from these repositories |
+| Figure 1, five-phase protocol | none (a diagram) | the phases are run by `run_pipeline.sh`, `run_pipeline_unet.sh` and `run_pipeline_sam3.sh` |
+| Figure 2, test JSI against end-to-end latency | V: `report_data/r12_posthoc/pareto_front.csv` (points and Pareto front, FP32 and FP16); U, Y, S: `results/summary/test_accuracy.csv` and `results/summary/efficiency.csv` | the plotting script is not included |
+| Figure 3, qualitative test predictions | per-image JSI of the shown images: U, Y, S: `results/phase5_test/per_image/optimized_<model>_fp32.csv` | V: `report_scripts/r14_test_qualitative_figure.py` picks the images (seed 0) and draws the figure; it needs the ISIC test images and the predicted masks of Phase 5, which are not included |
+
+Analyses in the text (post-hoc unless the paper says otherwise):
+
+| Paper | Files |
+|---|---|
+| Section 3, dataset (acquisition formats, downscaled images, fidelity of the resized masks) | Y: `dataset/manifest_<split>.csv` (`orig_w`, `orig_h`, `width`, `height`, `resample_dsc`) and `dataset/meta.json`; V: `report_data/r13_shift/acquisition_format_shares.csv` |
+| Sections 5.1 and 6.2, median JSI; Section 6.2, share of images at or above the challenge cut-off; Sections 5.3 and 6.3, images below a DSC of 0.5 | V: `report_data/r03_failure_counts.csv` and `report_data/r15_round6/cutoff_shares.csv` |
+| Section 5.2, low-resolution images, CV re-weighted to the test mix, family comparisons in CV and per format | V: `report_data/r12_posthoc/size_strata.csv`, `cv_reweighted_to_test_size_mix.csv`, `quintile_sam3_minus_other.csv`, `format_sam3_minus_other.csv`, `cv_vs_test_gap.csv`; `report_data/r13_shift/cv_unet_minus_yolo.csv` |
+| Section 5.3, last checkpoints of the YOLO26-seg runs | not included: computed by re-evaluating the `last.pt` checkpoints, which are not published |
+| Section 5.4, Friedman test | `analysis/04_cross_architecture_results.ipynb` (with `analysis/results_aggregator.py`), from the summaries and per-image test scores of U, Y, S |
+| Section 5.5, FP16 against FP32 on SAM 3; Pareto front | V: `report_data/r13_shift/fp16_vs_fp32_per_image.csv`, `report_data/r12_posthoc/pareto_front.csv` |
+| Sections 5.1 and 5.5, training cost of Phases 1 to 4 (GPU-hours) | U, Y, S: `results/summary/training_cost.csv` (`train_hours` of Phases 1, 2 and 4) and, for Phase 3, `completed_trials` of `results/phase3_hpo/<model>/hpo_state.json` x epochs per trial (30; 10 for SAM 3) x `sec_per_epoch` of the Phase 3 row. For YOLO26-seg the Phase 3 row of `training_cost.csv` counts only the trial folders left on disk (see the package README), so its `train_hours` is lower than this product |
+| Section 5.6, U-Net output-path oracle | `unet/oracle_resolution_ceiling.py` of `sandbox_unet` (needs only the prepared dataset; its outputs are not in the package) |
+| Section 5.6, CV quintiles and their Holm-adjusted tests | V: `report_data/r12_posthoc/quintile_sam3_minus_other.csv`, `report_data/r13_shift/quintile_holm.csv`, `report_data/r13_shift/area_trend_within_size_class.csv` |
+| Section 6.3, confidence-gated cascade (threshold chosen on CV) | V: `report_data/r12_posthoc/cascade_cv_calibrated.csv`, `cascade_cv_curves.csv`, `report_data/r13_shift/gate_confidence_shift.csv` |
+| Section 6.4, HPO effect on the 640 x 480 test images | V: `report_data/r13_shift/hpo_effect_by_size_class.csv` |
+| Section 6.5, per-image oracle of the seven systems and shared failures | V: `report_data/r12_posthoc/oracle_complementarity.csv` |
+
+---
+
+## Reproducibility package (pipeline_final_v1, VISAPP 2027)
+
+The fold manifests, dataset split manifests and result files of the pipeline_final_v1 experiments of this arm (the U-Net arm of the VISAPP 2027 paper) are in [`reproducibility/pipeline_final_v1/`](reproducibility/pipeline_final_v1/). They cover all five phases, the per-image test scores, the efficiency benchmark and the summary tables. Its README describes how each file was produced, the columns of every CSV, what is not included, and how to regenerate the folds and re-run the evaluation. The cross-validation folds (`folds/folds.csv`) are identical in this repository, `sandbox_yolo26` and `sandbox_sam3`. The per-image cross-validation scores of the three arms, which the pipeline did not write, and the post-hoc analyses of the paper are in [`sandbox_yolo26/reproducibility/visapp2027/`](https://github.com/antonio-vmoura/sandbox_yolo26/tree/visapp2027/reproducibility/visapp2027).
 
 ---
 
@@ -98,6 +173,15 @@ count matches exactly.
   as paired per-image difference with bootstrap CI and Wilcoxon signed-rank test.
 
 ---
+
+## Data (ISIC 2018 Task 1)
+
+The images and masks are not in this repository. Phase 0 of this arm builds its dataset from the dataset that Phase 0
+of `sandbox_yolo26` writes from the official ISIC 2018 Task 1 release (`../sandbox_yolo26/datasets/isic2018_task1_official`,
+mounted read-only at `/workspace/yolo26_dataset`, see the `docker run` command below). Download the six ISIC 2018 Task 1 archives
+and build that dataset first, as described in the section
+[Data (ISIC 2018 Task 1)](https://github.com/antonio-vmoura/sandbox_yolo26#data-isic-2018-task-1) of `sandbox_yolo26`
+(download page: <https://challenge.isic-archive.com/data/#2018>). The data keep the terms of use of the ISIC challenge.
 
 ## ISIC 2018 Task 2 (lesion attributes) — Phase 0
 
